@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Liderman: acceso privado</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#050508" />
+<link rel="icon" href="./icono.png" />
+<link rel="apple-touch-icon" href="./icono.png" />
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 80% 20%,#1d1838,#050508 60%);color:#fff;font:17px/1.5 system-ui,-apple-system,sans-serif}
+form{width:100%;max-width:380px;padding:28px;border:1px solid #ffffff22;border-radius:18px;background:#12131bdd}
+img{display:block;width:96px;margin:0 auto 12px;border-radius:14px}h1{margin:0 0 6px;font-size:24px;text-align:center}p{margin:0 0 20px;color:#ffffffbf;text-align:center}
+label{display:block;margin-bottom:6px;font-weight:600}input{width:100%;padding:13px 14px;border:1px solid #ffffff40;border-radius:12px;background:#050508;color:#fff;font:18px ui-monospace,Menlo,monospace}
+button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:999px;background:linear-gradient(90deg,#5a6fd8,#764ba2);color:#fff;font:600 17px inherit;font-size:17px;font-weight:600;cursor:pointer}button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}#msg{min-height:26px;margin:14px 0 0;color:#ffb4b4}
+</style>
+</head>
+<body>
+<form id="f"><img src="./icono.png" alt="Liderman" /><h1>Presentación privada</h1><p>Escribe la contraseña para verla.</p>
+<label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password" autocapitalize="characters" autocorrect="off" spellcheck="false" required />
+<button id="b">Abrir</button><p id="msg" role="alert"></p></form>
+<script>
+const f=document.getElementById('f'),c=document.getElementById('c'),b=document.getElementById('b'),msg=document.getElementById('msg')
+f.addEventListener('submit',async(e)=>{e.preventDefault();b.disabled=true;b.textContent='Abriendo…';msg.textContent=''
+ let d
+ try{const r=await fetch('./datos.bin');if(!r.ok)throw 0;d=new Uint8Array(await r.arrayBuffer())}catch{msg.textContent='No se pudo descargar. Revisa tu conexión e inténtalo otra vez.';b.disabled=false;b.textContent='Abrir';return}
+ let html
+ try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c.value.toUpperCase().replace(/[^A-Z0-9]/g,'')),'PBKDF2',false,['deriveKey'])
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt'])
+  html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},key,d.slice(28)))}catch{msg.textContent='Contraseña incorrecta.';b.disabled=false;b.textContent='Abrir';c.select();return}
+ // iPhone does not play videos embedded as data: addresses, so they become blobs.
+ html=html.replace(/data:video\/mp4;base64,([A-Za-z0-9+/=]+)/g,(_,s)=>URL.createObjectURL(new Blob([Uint8Array.from(atob(s),(x)=>x.charCodeAt(0))],{type:'video/mp4'})))
+ document.open();document.write(html);document.close()})
+</script>
+</body>
+</html>
